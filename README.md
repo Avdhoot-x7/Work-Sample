@@ -1,4 +1,4 @@
-This is an automated Python code generator I built recently for my internship task at COEP Technological University.
+This is an AUTOMATIC PYTHON CODE GENERATOR I built recently for my internship task at COEP Technological University.
 It takes task-specific data → creates a ready-to-use Python file → and lets me edit it later as needed.
 
 ✅ It really saves daily time
@@ -19,5 +19,7 @@ a basic HTML page with a minimal design interface and Python script generator as
 📘 OpenPyXL
 🎲 Random
 🌐 HTML
+
+I have added some sample Python files that I have created using this tool-file, and made changes as per requirements and modifications being told to me by the reviewer
 
 🔹 All files and examples are created by me as part of my internship tasks at COEP VML. Some details have been adjusted to respect internal confidentiality.
