@@ -9,7 +9,7 @@ It takes task-specific data → creates a ready-to-use Python file → and lets 
 
 During my internship, I had to write similar Python files repeatedly, and no AI automation can automate or complete my work. SO I thought, why not just use simple coding to get my work done at least the skeleton for each task
 
-🔹 What’s Inside
+🔹 What’s Inside : 
 a basic HTML page with a minimal design interface and Python script generator as a backend in the same file, which follows some specific rules and logic strictly, and helps to build a Python file with the exact expected output as I need
 
 🔹 Tools Used
