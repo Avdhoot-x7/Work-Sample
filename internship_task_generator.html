@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Internship Task Python Generator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      line-height: 1.4;
+      padding: 20px;
+      max-width: 800px;
+      margin: auto;
+    }
+    label {
+      display: block;
+      margin-bottom: 8px;
+    }
+    input[type="text"],
+    input[type="email"],
+    textarea {
+      width: 100%;
+      padding: 6px;
+      margin-bottom: 12px;
+      box-sizing: border-box;
+    }
+    textarea {
+      min-height: 80px;
+    }
+    button {
+      margin-right: 10px;
+      padding: 8px 16px;
+    }
+    .small {
+      font-size: 0.9em;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h1>Internship Task Python Generator</h1>
+  <p>This page lets you enter all the parameters for your internship tasks. It will save your values to your browser, and generate a Python script that produces the corresponding Excel file.</p>
+  <form id="configForm" onsubmit="return false;">
+    <label>
+      Contributor Email:
+      <input type="email" id="contributor_email" required />
+    </label>
+    <label>
+      Topic Number:
+      <input type="text" id="topic_number" required />
+    </label>
+    <label>
+      Variation Number:
+      <input type="number" id="variation_number" min="1" required />
+    </label>
+    <label>
+      Assign No (integer):
+      <input type="number" id="assign_no" min="1" required />
+    </label>
+    <label>
+      Your Name (no spaces):
+      <input type="text" id="your_name" required />
+    </label>
+    <label>
+      Total Questions:
+      <input type="number" id="total_questions" min="1" value="200" required />
+    </label>
+    <label>
+      Question Types (comma separated):
+      <input type="text" id="question_types" placeholder="e.g., 2,3" required />
+      <span class="small">Enter numbers separated by commas. Example: 2,3</span>
+    </label>
+    <label>
+      Answer Type (number):
+      <input type="number" id="answer_type" min="0" value="1" />
+    </label>
+    <label>
+      Question Formats (one per line):
+      <textarea id="question_formats" placeholder="Enter each question format on a new line."></textarea>
+      <span class="small">Use &lt;br&gt; to separate English and local language, if needed.</span>
+    </label>
+    <label>
+      Correct Answer 1:
+      <input type="text" id="correct_option_1" required />
+    </label>
+    <label>
+      Correct Answer 2:
+      <input type="text" id="correct_option_2" />
+    </label>
+    <label>
+      Correct Answer 3:
+      <input type="text" id="correct_option_3" />
+    </label>
+    <label>
+      Correct Answer 4:
+      <input type="text" id="correct_option_4" />
+    </label>
+    <label>
+      Wrong Options Pool (one per line):
+      <textarea id="wrong_options_pool" placeholder="Each wrong option on its own line."></textarea>
+    </label>
+    <label>
+      Time in seconds:
+      <input type="number" id="time_in_seconds" min="0" value="60" />
+    </label>
+    <label>
+      Difficulty Level (integer):
+      <input type="number" id="difficulty_level" min="1" value="1" />
+    </label>
+    <label>
+      Question Image (optional):
+      <input type="text" id="question_image" />
+    </label>
+    <label>
+      Solution Image (optional):
+      <input type="text" id="solution_image" />
+    </label>
+    <label>
+      Solution Text:
+      <textarea id="solution_text" placeholder="Enter your solution text here. Use &lt;br&gt; to separate lines and '#' to separate languages."></textarea>
+    </label>
+    <label>
+      Append Marker Row (****):
+      <input type="checkbox" id="append_marker" checked />
+    </label>
+    <div>
+      <button type="button" onclick="saveConfig()">Save</button>
+      <button type="button" onclick="generatePython()">Generate Python File</button>
+      <span id="downloadLink" style="margin-left:15px;"></span>
+    </div>
+  </form>
+
+  <script>
+    // Load saved configuration from localStorage on page load
+    function loadConfig() {
+      const saved = localStorage.getItem('internship_config');
+      if (!saved) return;
+      try {
+        const data = JSON.parse(saved);
+        for (const key in data) {
+          if (Object.prototype.hasOwnProperty.call(data, key)) {
+            const el = document.getElementById(key);
+            if (el) {
+              if (el.type === 'checkbox') {
+                el.checked = !!data[key];
+              } else {
+                el.value = data[key];
+              }
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Error loading config:', e);
+      }
+    }
+
+    // Save current form values to localStorage
+    function saveConfig() {
+      const formFields = [
+        'contributor_email','topic_number','variation_number','assign_no','your_name',
+        'total_questions','question_types','answer_type','question_formats',
+        'correct_option_1','correct_option_2','correct_option_3','correct_option_4',
+        'wrong_options_pool','time_in_seconds','difficulty_level','question_image',
+        'solution_image','solution_text','append_marker'
+      ];
+      const data = {};
+      formFields.forEach(key => {
+        const el = document.getElementById(key);
+        if (!el) return;
+        if (el.type === 'checkbox') {
+          data[key] = el.checked;
+        } else {
+          data[key] = el.value;
+        }
+      });
+      localStorage.setItem('internship_config', JSON.stringify(data));
+      alert('Configuration saved.');
+    }
+
+    // Utility: Convert a JS string to a Python string literal (triple quoted or escaped)
+    function formatPythonString(value) {
+      // Ensure it's a string and format it for Python using single quotes.
+      value = value || '';
+      let v = value;
+      v = v.replace(/\\/g, '\\\\'); // escape backslashes
+      v = v.replace(/'/g, "\\'");   // escape single quotes
+      v = v.replace(/\n/g, '\\n');   // escape newlines
+      return "'" + v + "'";
+    }
+
+    // Generate the Python script content based on current form values
+    function generatePython() {
+      // Gather values
+      const config = {};
+      const getVal = id => document.getElementById(id).value;
+      config.contributor_email = getVal('contributor_email');
+      config.topic_number = getVal('topic_number');
+      config.variation_number = parseInt(getVal('variation_number'), 10);
+      config.assign_no = parseInt(getVal('assign_no'), 10);
+      config.your_name = getVal('your_name');
+      config.total_questions = parseInt(getVal('total_questions'), 10);
+      // Parse question types: comma separated
+      const qtypes = getVal('question_types').split(',').map(s => s.trim()).filter(s => s !== '');
+      config.question_types = qtypes.map(q => q.match(/^\d+$/) ? parseInt(q, 10) : q);
+      config.answer_type = parseInt(getVal('answer_type'), 10);
+      // Question formats: one per line
+      const qformatsRaw = getVal('question_formats');
+      const qformats = qformatsRaw.split(/\n+/).map(s => s.trim()).filter(s => s !== '');
+      config.question_formats = qformats;
+      config.correct_option_1 = getVal('correct_option_1');
+      config.correct_option_2 = getVal('correct_option_2');
+      config.correct_option_3 = getVal('correct_option_3');
+      config.correct_option_4 = getVal('correct_option_4');
+      // wrong options: one per line
+      const wpoolRaw = getVal('wrong_options_pool');
+      const wpool = wpoolRaw.split(/\n+/).map(s => s.trim()).filter(s => s !== '');
+      config.wrong_options_pool = wpool;
+      config.time_in_seconds = parseInt(getVal('time_in_seconds'), 10);
+      config.difficulty_level = parseInt(getVal('difficulty_level'), 10);
+      config.question_image = getVal('question_image');
+      config.solution_image = getVal('solution_image');
+      config.solution_text = getVal('solution_text');
+      config.append_marker = document.getElementById('append_marker').checked;
+      // Save config to localStorage
+      localStorage.setItem('internship_config', JSON.stringify(config));
+      // Build Python content
+      let py = '';
+      py += 'import random\n';
+      py += 'import pandas as pd\n';
+      py += 'from openpyxl.styles import Alignment\n\n';
+      // CONFIG dictionary
+      py += 'CONFIG = {\n';
+      py += '    "contributor_email": ' + formatPythonString(config.contributor_email) + ',\n';
+      py += '    "topic_number": ' + formatPythonString(config.topic_number) + ',\n';
+      py += '    "variation_number": ' + config.variation_number + ',\n';
+      py += '    "assign_no": ' + config.assign_no + ',\n';
+      py += '    "your_name": ' + formatPythonString(config.your_name) + ',\n';
+      py += '    "total_questions": ' + config.total_questions + ',\n';
+      // question_types: represent as list literal
+      const qtList = '[' + config.question_types.map(t => typeof t === 'number' ? t : formatPythonString(t)).join(', ') + ']';
+      py += '    "question_types": ' + qtList + ',\n';
+      py += '    "answer_type": ' + config.answer_type + ',\n';
+      // question formats list
+      const qfList = '[' + config.question_formats.map(f => formatPythonString(f)).join(', ') + ']';
+      py += '    "question_formats": ' + qfList + ',\n';
+      py += '    "correct_option_1": ' + formatPythonString(config.correct_option_1) + ',\n';
+      py += '    "correct_option_2": ' + formatPythonString(config.correct_option_2) + ',\n';
+      py += '    "correct_option_3": ' + formatPythonString(config.correct_option_3) + ',\n';
+      py += '    "correct_option_4": ' + formatPythonString(config.correct_option_4) + ',\n';
+      const wList = '[' + config.wrong_options_pool.map(w => formatPythonString(w)).join(', ') + ']';
+      py += '    "wrong_options_pool": ' + wList + ',\n';
+      py += '    "time_in_seconds": ' + config.time_in_seconds + ',\n';
+      py += '    "difficulty_level": ' + config.difficulty_level + ',\n';
+      py += '    "question_image": ' + formatPythonString(config.question_image) + ',\n';
+      py += '    "solution_image": ' + formatPythonString(config.solution_image) + ',\n';
+      py += '    "solution_text": ' + formatPythonString(config.solution_text) + ',\n';
+      py += '    "append_marker": ' + (config.append_marker ? 'True' : 'False') + ',\n';
+      py += '}\n\n';
+      // COLUMNS list (static)
+      py += 'COLUMNS = [' + '\n';
+      const columns = [
+        "Sr. No", "Question Type", "Answer Type", "Topic Number", "Question (Text Only)",
+        "Correct Answer 1", "Correct Answer 2", "Correct Answer 3", "Correct Answer 4",
+        "Wrong Answer 1", "Wrong Answer 2", "Wrong Answer 3", "Time in seconds",
+        "Difficulty Level", "Question (Image/ Audio/ Video)",
+        "Contributor's Registered mailId", "Solution (Text Only)",
+        "Solution (Image/ Audio/ Video)", "Variation Number"
+      ];
+      py += '    ' + columns.map(c => formatPythonString(c)).join(',\n    ') + '\n';
+      py += ']\n\n';
+      // Functions definitions from generate_variations.py
+      py += 'def pick_question_type(types):\n';
+      py += '    if not types:\n';
+      py += '        return ""\n';
+      py += '    return random.choice(types)\n\n';
+      py += 'def pick_question_text(formats):\n';
+      py += '    if not formats:\n';
+      py += '        return ""\n';
+      py += '    return random.choice(formats)\n\n';
+      py += 'def pick_wrong_answers(pool, k=3):\n';
+      py += '    if not pool:\n';
+      py += '        return ["" for _ in range(k)]\n';
+      py += '    if len(pool) >= k:\n';
+      py += '        return random.sample(pool, k)\n';
+      py += '    choices = pool.copy()\n';
+      py += '    while len(choices) < k:\n';
+      py += '        choices.append("")\n';
+      py += '    return choices[:k]\n\n';
+      py += 'def build_rows(config):\n';
+      py += '    rows = []\n';
+      py += '    total = config.get("total_questions", 200)\n';
+      py += '    for i in range(1, total + 1):\n';
+      py += '        q_type = pick_question_type(config.get("question_types"))\n';
+      py += '        q_text = pick_question_text(config.get("question_formats"))\n';
+      py += '        wrongs = pick_wrong_answers(config.get("wrong_options_pool"), 3)\n';
+      py += '        row = [None] * len(COLUMNS)\n';
+      py += '        row[0] = i\n';
+      py += '        row[1] = q_type\n';
+      py += '        row[2] = config.get("answer_type", "")\n';
+      py += '        row[3] = config.get("topic_number", "")\n';
+      py += '        row[4] = q_text\n';
+      py += '        row[5] = config.get("correct_option_1", "")\n';
+      py += '        row[6] = config.get("correct_option_2", "")\n';
+      py += '        row[7] = config.get("correct_option_3", "")\n';
+      py += '        row[8] = config.get("correct_option_4", "")\n';
+      py += '        row[9] = wrongs[0] if wrongs else ""\n';
+      py += '        row[10] = wrongs[1] if len(wrongs) > 1 else ""\n';
+      py += '        row[11] = (wrongs[2] + "<br>") if len(wrongs) > 2 else ""\n';
+      py += '        row[12] = config.get("time_in_seconds", "")\n';
+      py += '        row[13] = config.get("difficulty_level", "")\n';
+      py += '        row[14] = config.get("question_image", "")\n';
+      py += '        row[15] = config.get("contributor_email", "")\n';
+      py += '        row[16] = config.get("solution_text", "")\n';
+      py += '        row[17] = config.get("solution_image", "")\n';
+      py += '        row[18] = config.get("variation_number", "")\n';
+      py += '        rows.append(row)\n';
+      py += '    if config.get("append_marker"):\n';
+      py += '        rows.append(["****"])\n';
+      py += '    return rows\n\n';
+      py += 'def save_excel(rows, config):\n';
+      py += '    assign_no = config.get("assign_no", 1)\n';
+      py += '    topic_no = config.get("topic_number", "")\n';
+      py += '    var_no = config.get("variation_number", "")\n';
+      py += '    your_name = config.get("your_name", "")\n';
+      py += '    filename = f"Intern_{topic_no}_{var_no}_{assign_no}_Assign{assign_no}_{your_name}.xlsx"\n';
+      py += '    with pd.ExcelWriter(filename, engine="openpyxl") as writer:\n';
+      py += '        pd.DataFrame().to_excel(writer, sheet_name="Instruction", index=False)\n';
+      py += '        df = pd.DataFrame(rows, columns=COLUMNS)\n';
+      py += '        df.to_excel(writer, sheet_name="Questions", index=False)\n';
+      py += '        worksheet = writer.sheets["Questions"]\n';
+      py += '        for row in worksheet.iter_rows():\n';
+      py += '            for cell in row:\n';
+      py += '                cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)\n';
+      py += '    print(f"✅ Excel file created: {filename}")\n\n';
+      py += 'def main():\n';
+      py += '    rows = build_rows(CONFIG)\n';
+      py += '    save_excel(rows, CONFIG)\n\n';
+      py += 'if __name__ == "__main__":\n';
+      py += '    main()\n';
+      // Create blob and link
+      const blob = new Blob([py], { type: 'text/x-python' });
+      const url = URL.createObjectURL(blob);
+      // Create download link
+      const linkEl = document.createElement('a');
+      const filename = 'generate_variations_custom.py';
+      linkEl.href = url;
+      linkEl.download = filename;
+      linkEl.innerText = 'Download Python file';
+      linkEl.style.display = 'inline-block';
+      // Place it in the page
+      const downloadSpan = document.getElementById('downloadLink');
+      // Clear existing
+      downloadSpan.innerHTML = '';
+      downloadSpan.appendChild(linkEl);
+    }
+
+    // Load config on page load
+    window.onload = loadConfig;
+  </script>
+</body>
+</html>
